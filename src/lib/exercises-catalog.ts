@@ -109,10 +109,10 @@ export const EXERCISES_CATALOG: ExerciseCatalogEntry[] = [
     color: 'coral',
   },
 
-  // ─── EJERCICIOS DEL CURSO IEPP (Psicología Positiva 2.0) ───────────────
+  // ─── EJERCICIOS DE PSICOLOGÍA POSITIVA ─────────────────────────────────
   // Apuntan a "Tu mejor yo" hasta que se publiquen sus cuadernos propios.
   // Mientras tanto, el slug 'tu-mejor-yo' es nuestro cuaderno de cabecera de
-  // psicología positiva (B1M05 + B2M04 + B1M07 mezclados).
+  // psicología positiva.
   {
     id: 'visualizacion-mejor-yo',
     title: 'Visualización · Tu mejor yo',
@@ -129,7 +129,7 @@ export const EXERCISES_CATALOG: ExerciseCatalogEntry[] = [
     title: 'Visita de gratitud',
     duration: '~30 min',
     type: 'ejercicio',
-    kicker: 'Gratitud · IEPP B2M04',
+    kicker: 'Gratitud',
     fromCuaderno: { slug: 'tu-mejor-yo', title: 'Tu mejor yo' },
     pageIndex: 6,
     icon: '✉',

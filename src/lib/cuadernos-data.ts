@@ -944,7 +944,7 @@ const FORTALEZAS: Cuaderno = {
   ],
 };
 
-// ─── Cuaderno #6 — Tu mejor yo (IEPP · Psicología Positiva 2.0) ───────────
+// ─── Cuaderno #6 — Tu mejor yo (Psicología Positiva) ───────────────────────
 
 const MEJOR_YO: Cuaderno = {
   meta: {

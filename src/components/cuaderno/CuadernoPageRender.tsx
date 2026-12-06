@@ -224,7 +224,7 @@ function CoverPage({
         )}
         <div className="cover-author">
           <span>Ander Bilbao Castejón · Bilbao · Mayo 2026</span>
-          <span className="cover-meta">PSICÓLOGO · UPV-EHU · EXPERTO IEPP</span>
+          <span className="cover-meta">GRADUADO EN PSICOLOGÍA</span>
         </div>
       </div>
       {peep && (
