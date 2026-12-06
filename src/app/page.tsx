@@ -183,7 +183,7 @@ export default function HomePage() {
   const router = useRouter();
   const toast = useToast();
   const [now, setNow] = useState<Date | null>(null);
-  const [name, setName] = useState<string>('Ander');
+  const [name, setName] = useState<string>('');
   const [todayCount, setTodayCount] = useState<number>(0);
   const [weekDots, setWeekDots] = useState<boolean[]>(Array(7).fill(false) as boolean[]);
   const [todayStat, setTodayStat] = useState<{ avgMood: number; topEmotion: string | null } | null>(null);
@@ -375,7 +375,7 @@ export default function HomePage() {
       <header className="head">
         <p className="eyebrow">— Hoy {weekday ? `· ${weekday}` : ''} —</p>
         <h1 className="s-greet">
-          {greeting}, <em>{name}</em>.
+          {greeting}{name ? <>, <em>{name}</em></> : null}.
           <br />
           {greetingQuestion.split('\n').map((line, i, arr) => (
             <span key={i}>

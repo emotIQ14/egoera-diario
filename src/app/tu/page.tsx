@@ -25,11 +25,11 @@ function isLang(value: string | null): value is Lang {
 
 function initialsFrom(name: string): string {
   const clean = name.trim();
-  if (!clean) return 'AB';
+  if (!clean) return '✦';
   const parts = clean.split(/\s+/).filter(Boolean);
   const first = parts[0]?.[0] ?? '';
   const second = parts[1]?.[0] ?? (parts[0]?.[1] ?? '');
-  return (first + second).toUpperCase().slice(0, 2) || 'AB';
+  return (first + second).toUpperCase().slice(0, 2) || '✦';
 }
 
 function emotionLabel(id: string): string {
@@ -199,7 +199,7 @@ function importFromJson(file: File): Promise<DiaryEntry[]> {
 export default function TuPage() {
   const router = useRouter();
   const toast = useToast();
-  const [name, setName] = useState<string>('Ander Bilbao');
+  const [name, setName] = useState<string>('');
   const [editingName, setEditingName] = useState<boolean>(false);
   const [draftName, setDraftName] = useState<string>('');
   const [lang, setLang] = useState<Lang>('ES');
@@ -456,7 +456,7 @@ export default function TuPage() {
         <p className="eyebrow">— Tú —</p>
 
         <div className="profile">
-          <div className="avatar" aria-label={`Avatar de ${name}`}>
+          <div className="avatar" aria-label={name ? `Avatar de ${name}` : 'Avatar'}>
             <span aria-hidden="true">{initials}</span>
           </div>
 
@@ -487,7 +487,7 @@ export default function TuPage() {
                 spellCheck={false}
               />
             </div>
-          ) : (
+          ) : name ? (
             <button
               type="button"
               className="name-btn"
@@ -496,7 +496,7 @@ export default function TuPage() {
             >
               <span className="sec-big italic">{name}</span>
             </button>
-          )}
+          ) : null}
         </div>
 
         <div className="stats" role="group" aria-label="Tus números">
