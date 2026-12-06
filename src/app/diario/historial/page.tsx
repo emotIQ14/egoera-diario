@@ -368,7 +368,7 @@ export default function HistorialPage() {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
-      track('historial_filter_used', { emotion: id, active: next.has(id) ? 1 : 0 });
+      track('historial_filter_used');
       return next;
     });
   }
