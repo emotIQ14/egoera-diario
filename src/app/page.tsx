@@ -12,16 +12,7 @@ import { entriesThisWeek, loadEntries, type DiaryEntry } from '@/lib/storage';
 import { EMOTIONS } from '@/lib/types';
 import { useToast } from '@/components/toast/ToastProvider';
 import { EvaCuidadoraCharacter } from '@/components/illustrations/EgoeraCharacters';
-import TurtleMascot, { type TurtleEmotion } from '@/components/TurtleMascot';
 import { CONVERSA_ACTIVA } from '@/lib/conversa-flag';
-
-/** Deriva la emoción de la tortuga a partir del último ánimo registrado (0-10). */
-function turtleFromMood(mood: number): TurtleEmotion {
-  if (mood <= 3) return 'sad';
-  if (mood <= 6) return 'calm';
-  if (mood <= 8) return 'happy';
-  return 'pride';
-}
 
 function emotionLabelHome(id: string): string {
   return EMOTIONS.find((e) => e.id === id)?.label ?? id;
@@ -193,7 +184,6 @@ export default function HomePage() {
   const [hasDraft, setHasDraft] = useState<boolean>(false);
   const [lowMoodAlert, setLowMoodAlert] = useState<boolean>(false);
   const [lowMoodDismissed, setLowMoodDismissed] = useState<boolean>(false);
-  const [turtleEmotion, setTurtleEmotion] = useState<TurtleEmotion>('calm');
 
   useEffect(() => {
     const current = new Date();
@@ -224,14 +214,6 @@ export default function HomePage() {
     // Flashback: look for entries from 7, 14, or 30 days ago (in that order)
     const allEntries = loadEntries();
     setTotalEntries(allEntries.length);
-
-    // Tortuga: refleja el ánimo de la entrada más reciente (si la hay).
-    if (allEntries.length > 0) {
-      const latest = [...allEntries].sort(
-        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      )[0];
-      setTurtleEmotion(turtleFromMood(latest.mood));
-    }
 
     for (const daysAgo of [7, 14, 30]) {
       const target = new Date();
@@ -376,12 +358,6 @@ export default function HomePage() {
         </h1>
         <p className="s-date">{dateLine}</p>
       </header>
-
-      <div className="turtle-companion">
-        {/* sin `priority`: la tortuga no es el LCP (lo es el saludo) y `priority`
-            forzaba precargar la variante de imagen 4K. Carga normal = menos peso. */}
-        <TurtleMascot emotion={turtleEmotion} />
-      </div>
 
       {/* Gamificación calmada: el diario promete "sin gamificación, sin métricas
           raras". Ocultamos el bloque shouty de racha/insignias de la home para no
@@ -595,13 +571,6 @@ export default function HomePage() {
         }
         .head .eyebrow {
           margin-bottom: 14px;
-        }
-        .turtle-companion {
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          width: 100%;
-          margin: 0 0 24px;
         }
         .cards {
           display: flex;
