@@ -11,6 +11,9 @@ const nextConfig = {
       // /v2 era un prototipo público e indexable: se cierra.
       { source: '/v2', destination: '/', permanent: true },
       { source: '/v2/:path*', destination: '/', permanent: true },
+      // /bienvenida (8 pantallas, cifra sin fuente) sale del camino.
+      // Temporal (307) a propósito: deja abierta una pantalla de llegada nueva.
+      { source: '/bienvenida', destination: '/', permanent: false },
     ];
   },
 };

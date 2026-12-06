@@ -103,7 +103,6 @@ const MONTHS = [
 ] as const;
 
 const NAME_KEY = 'egoera-diario-name';
-const ONBOARDED_KEY = 'egoera-diario-onboarded';
 
 function greetingFor(hour: number): string {
   if (hour >= 6 && hour < 12) return 'Buenos días';
@@ -195,15 +194,6 @@ export default function HomePage() {
   const [lowMoodAlert, setLowMoodAlert] = useState<boolean>(false);
   const [lowMoodDismissed, setLowMoodDismissed] = useState<boolean>(false);
   const [turtleEmotion, setTurtleEmotion] = useState<TurtleEmotion>('calm');
-
-  // Redirige a /bienvenida si el usuario aún no ha hecho onboarding.
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const onboarded = window.localStorage.getItem(ONBOARDED_KEY);
-    if (onboarded !== 'true') {
-      router.replace('/bienvenida');
-    }
-  }, [router]);
 
   useEffect(() => {
     const current = new Date();
@@ -595,16 +585,6 @@ export default function HomePage() {
         </button>
       ) : null}
 
-      <nav className="discover" aria-label="Descubrir más">
-        <button
-          type="button"
-          className="discover-link"
-          onClick={() => router.push('/bienvenida')}
-        >
-          ¿Primera vez? · Empieza guiado →
-        </button>
-      </nav>
-
       <InstallPrompt />
 
       <TabBar />
@@ -790,40 +770,6 @@ export default function HomePage() {
           opacity: 0.3;
           margin-left: auto;
           flex-shrink: 0;
-        }
-
-        .discover {
-          margin-top: 32px;
-          display: flex;
-          flex-direction: column;
-          gap: 8px;
-        }
-        .discover-link {
-          background: none;
-          border: 1px dashed rgba(13, 15, 61, 0.18);
-          padding: 16px 18px;
-          min-height: 48px;
-          border-radius: 12px;
-          font-family: var(--font-mono);
-          font-size: 11px;
-          letter-spacing: 0.16em;
-          text-transform: uppercase;
-          color: var(--ink);
-          cursor: pointer;
-          opacity: 0.78;
-          transition: opacity 0.15s, border-color 0.15s;
-          text-align: left;
-        }
-        .discover-link:hover {
-          opacity: 1;
-          border-color: var(--cobalto);
-        }
-        .discover-link-pro {
-          color: var(--accent-deep);
-          border-color: rgba(184, 74, 38, 0.3);
-        }
-        .discover-link-pro:hover {
-          border-color: var(--accent);
         }
 
         /* ── week dots ── */
