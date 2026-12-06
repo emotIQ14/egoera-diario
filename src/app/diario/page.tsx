@@ -332,7 +332,7 @@ export default function DiarioPage() {
       saveEntry(entry);
       navigator.vibrate?.([40, 20, 20]);
       clearDraft();
-      track('entry_saved', { mood: entry.mood, emotions: entry.emotions.length, has_text: entry.text.length > 0 ? 1 : 0 });
+      track('entry_saved');
       const totalNow = loadEntries().length;
       const milestone = popMilestoneMsg(totalNow);
       if (milestone) {
