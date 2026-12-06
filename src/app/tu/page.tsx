@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Screen from '@/components/Screen';
 import TabBar from '@/components/TabBar';
-import { loadEntries, streakDays } from '@/lib/storage';
+import { loadEntries } from '@/lib/storage';
 import type { DiaryEntry } from '@/lib/storage';
 import { EMOTIONS } from '@/lib/types';
 import { useToast } from '@/components/toast/ToastProvider';
@@ -86,25 +86,6 @@ function totalWordsWritten(entries: DiaryEntry[]): number {
     if (e.text) total += e.text.trim().split(/\s+/).filter(Boolean).length;
   }
   return total;
-}
-
-function allTimeStreakDays(entries: DiaryEntry[]): number {
-  if (entries.length === 0) return 0;
-  const seen = new Set<string>();
-  for (const e of entries) {
-    const d = new Date(e.createdAt);
-    d.setHours(0, 0, 0, 0);
-    seen.add(d.toISOString().slice(0, 10));
-  }
-  const sorted = Array.from(seen).sort();
-  let max = 1;
-  let cur = 1;
-  for (let i = 1; i < sorted.length; i++) {
-    const diff = (new Date(sorted[i]).getTime() - new Date(sorted[i - 1]).getTime()) / 86_400_000;
-    if (diff === 1) { cur++; if (cur > max) max = cur; }
-    else cur = 1;
-  }
-  return max;
 }
 
 function isoDate(d: Date): string {
@@ -223,8 +204,6 @@ export default function TuPage() {
   const [draftName, setDraftName] = useState<string>('');
   const [lang, setLang] = useState<Lang>('ES');
   const [totalEntries, setTotalEntries] = useState<number>(0);
-  const [streak, setStreak] = useState<number>(0);
-  const [bestStreak, setBestStreak] = useState<number>(0);
   const [daysSinceFirst, setDaysSinceFirst] = useState<number>(0);
   const [avgMood, setAvgMood] = useState<number | null>(null);
   const [topEmotion, setTopEmotion] = useState<string | null>(null);
@@ -245,8 +224,6 @@ export default function TuPage() {
 
     const entries = loadEntries();
     setTotalEntries(entries.length);
-    setStreak(streakDays());
-    setBestStreak(allTimeStreakDays(entries));
     setTotalWords(totalWordsWritten(entries));
 
     if (entries.length > 0) {
@@ -440,8 +417,6 @@ export default function TuPage() {
     try {
       const imported = await importFromJson(file);
       setTotalEntries(imported.length);
-      setStreak(streakDays());
-      setBestStreak(allTimeStreakDays(imported));
       toast.success(`${imported.length} entradas importadas. Recarga para verlas.`);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'No se pudo importar.';
@@ -530,10 +505,6 @@ export default function TuPage() {
             <div className="eyebrow stat-eyebrow">— Entradas —</div>
           </div>
           <div className="stat">
-            <div className="stat-num">{hydrated ? streak : 0}</div>
-            <div className="eyebrow stat-eyebrow">— Racha · días —</div>
-          </div>
-          <div className="stat">
             <div className="stat-num">{hydrated ? daysSinceFirst : 0}</div>
             <div className="eyebrow stat-eyebrow">— Días contigo —</div>
           </div>
@@ -548,10 +519,6 @@ export default function TuPage() {
               {hydrated && topEmotion ? topEmotion : '—'}
             </div>
             <div className="eyebrow stat-eyebrow">— Más frecuente —</div>
-          </div>
-          <div className="stat">
-            <div className="stat-num">{hydrated ? bestStreak : 0}</div>
-            <div className="eyebrow stat-eyebrow">— Récord racha —</div>
           </div>
           <div className="stat stat-words-cell">
             <div className="stat-num">{hydrated ? totalWords.toLocaleString('es-ES') : 0}</div>

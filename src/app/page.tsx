@@ -8,7 +8,7 @@ import InstallPrompt from '@/components/InstallPrompt';
 // import GamSummary from '@/components/GamSummary'; // gamificación calmada (ver más abajo)
 import WeeklyReflection from '@/components/WeeklyReflection';
 import { autoDeliverDue, readyLetters } from '@/lib/letters';
-import { entriesThisWeek, loadEntries, streakDays, type DiaryEntry } from '@/lib/storage';
+import { entriesThisWeek, loadEntries, type DiaryEntry } from '@/lib/storage';
 import { EMOTIONS } from '@/lib/types';
 import { useToast } from '@/components/toast/ToastProvider';
 import { EvaCuidadoraCharacter } from '@/components/illustrations/EgoeraCharacters';
@@ -42,14 +42,8 @@ function todayStats(entries: DiaryEntry[]): { avgMood: number; topEmotion: strin
   return { avgMood: Math.round(avg * 10) / 10, topEmotion };
 }
 
-const STREAK_MILESTONE_KEY = 'egoera-streak-celebrated';
-const MILESTONES = [3, 7, 14, 30, 60, 100];
 const REMINDER_KEY = 'egoera-reminder-time';
 const REMINDER_SHOWN_KEY = 'egoera-reminder-shown-date'; // YYYY-MM-DD
-
-function getNextMilestone(streak: number): number | null {
-  return MILESTONES.find((m) => m <= streak) ?? null;
-}
 
 function checkReminder(
   now: Date,
@@ -78,28 +72,6 @@ function checkReminder(
 
     window.localStorage.setItem(REMINDER_SHOWN_KEY, todayIso);
     toast.info('Todavía no has escrito hoy. Cuando quieras, aquí estamos.');
-  } catch {
-    // silencioso
-  }
-}
-
-function celebrateMilestone(streak: number, toast: { success: (msg: string) => void }): void {
-  if (typeof window === 'undefined' || streak <= 0) return;
-  try {
-    const raw = window.localStorage.getItem(STREAK_MILESTONE_KEY);
-    const celebrated = raw ? (JSON.parse(raw) as number) : 0;
-    const milestone = getNextMilestone(streak);
-    if (!milestone || celebrated >= milestone) return;
-    window.localStorage.setItem(STREAK_MILESTONE_KEY, JSON.stringify(milestone));
-    const messages: Record<number, string> = {
-      3: '3 días seguidos. El hábito empieza aquí.',
-      7: 'Una semana entera. Gracias por no saltarte ningún día.',
-      14: 'Dos semanas. Estás construyendo algo real.',
-      30: '30 días. Un mes escuchándote. Eso no es pequeño.',
-      60: 'Dos meses. La constancia es su propio regalo.',
-      100: '100 días. Un logro genuino. Sigues.',
-    };
-    toast.success(messages[milestone] ?? `${milestone} días seguidos.`);
   } catch {
     // silencioso
   }
@@ -142,9 +114,7 @@ function greetingFor(hour: number): string {
 
 function buildGreetingQuestion(
   now: Date,
-  streak: number,
-  todayCount: number,
-  totalEntries: number
+  todayCount: number
 ): string {
   const h = now.getHours();
   const dow = now.getDay(); // 0=dom, 1=lun…6=sab
@@ -166,12 +136,6 @@ function buildGreetingQuestion(
 
   // Mañana general
   if (h < 12) return '¿Cómo empiezas\nel día?';
-
-  // Usuario que regresa tras pausa (racha rota, hay historial)
-  if (streak === 0 && totalEntries >= 3) return 'Sin prisa.\n¿Cómo llegas hoy?';
-
-  // Racha alta → reconocimiento
-  if (streak >= 14) return '¿Qué traes\nhoy contigo?';
 
   // Default
   return '¿Cómo te\nencuentras?';
@@ -220,7 +184,6 @@ export default function HomePage() {
   const toast = useToast();
   const [now, setNow] = useState<Date | null>(null);
   const [name, setName] = useState<string>('Ander');
-  const [streak, setStreak] = useState<number>(0);
   const [todayCount, setTodayCount] = useState<number>(0);
   const [weekDots, setWeekDots] = useState<boolean[]>(Array(7).fill(false) as boolean[]);
   const [todayStat, setTodayStat] = useState<{ avgMood: number; topEmotion: string | null } | null>(null);
@@ -371,10 +334,6 @@ export default function HomePage() {
       }
     } catch { /* silencioso */ }
 
-    const currentStreak = streakDays();
-    setStreak(currentStreak);
-    // Celebrar hitos de racha (solo la primera vez que se alcanzan)
-    celebrateMilestone(currentStreak, toast);
     // Recordatorio si el usuario lo activó y aún no ha escrito hoy
     checkReminder(current, count, toast);
 
@@ -398,22 +357,8 @@ export default function HomePage() {
 
   const greetingQuestion = useMemo(() => {
     if (!now) return '¿Cómo te\nencuentras?';
-    return buildGreetingQuestion(now, streak, todayCount, totalEntries);
-  }, [now, streak, todayCount, totalEntries]);
-
-  const streakGoal = useMemo(() => {
-    if (streak <= 0) return null;
-    const next = MILESTONES.find((m) => m > streak);
-    if (!next) return null;
-    return { next, daysLeft: next - streak };
-  }, [streak]);
-
-  const weekActive = useMemo(() => weekDots.filter(Boolean).length, [weekDots]);
-
-  const streakAtRisk = useMemo(() => {
-    if (!now) return false;
-    return streak >= 3 && todayCount === 0 && now.getHours() >= 17;
-  }, [now, streak, todayCount]);
+    return buildGreetingQuestion(now, todayCount);
+  }, [now, todayCount]);
 
   const weekday = useMemo(() => {
     if (!now) return '';
@@ -466,10 +411,6 @@ export default function HomePage() {
             <span className="pill-num">01 · Diario</span>
             {hasDraft ? (
               <span className="pill-draft">Borrador guardado ·</span>
-            ) : streak > 0 ? (
-              <span className="pill-yellow">
-                +{streak}{weekActive > 0 ? ` · ${weekActive} sem` : ''}
-              </span>
             ) : totalEntries >= 3 ? (
               <span className="pill-return">Vuelves cuando quieras</span>
             ) : null}
@@ -553,36 +494,6 @@ export default function HomePage() {
               </div>
             );
           })}
-        </button>
-      ) : null}
-
-      {streakGoal ? (
-        <div className="streak-goal" aria-label={`${streakGoal.daysLeft} días hasta la racha de ${streakGoal.next}`}>
-          <div className="streak-goal-row">
-            <span className="streak-goal-text">
-              {streakGoal.daysLeft === 1 ? 'Mañana' : `${streakGoal.daysLeft} días`} para racha de {streakGoal.next}
-            </span>
-            <span className="streak-goal-num">{streak}/{streakGoal.next}</span>
-          </div>
-          <div className="streak-prog" role="progressbar" aria-valuenow={streak} aria-valuemin={0} aria-valuemax={streakGoal.next}>
-            <div
-              className="streak-prog-fill"
-              style={{ width: `${Math.round((streak / streakGoal.next) * 100)}%` }}
-            />
-          </div>
-        </div>
-      ) : null}
-
-      {streakAtRisk ? (
-        <button
-          type="button"
-          className="streak-risk"
-          onClick={() => router.push('/diario')}
-          aria-label="Sin entrada hoy, racha en riesgo — anotar ahora"
-        >
-          <span className="risk-dot" aria-hidden="true" />
-          <span className="risk-text">Sin entrada hoy · racha en riesgo</span>
-          <span className="risk-arrow">→</span>
         </button>
       ) : null}
 
@@ -744,93 +655,6 @@ export default function HomePage() {
         .card-title-ink {
           color: var(--ink);
         }
-        /* ── streak goal ── */
-        .streak-goal {
-          margin-top: 12px;
-          display: flex;
-          flex-direction: column;
-          gap: 5px;
-        }
-        .streak-goal-row {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 8px;
-        }
-        .streak-goal-text {
-          font-family: var(--font-mono);
-          font-size: 10px;
-          letter-spacing: 0.12em;
-          text-transform: uppercase;
-          color: var(--ink);
-          opacity: 0.5;
-        }
-        .streak-goal-num {
-          font-family: var(--font-mono);
-          font-size: 10px;
-          letter-spacing: 0.1em;
-          color: var(--cobalto);
-          opacity: 0.65;
-        }
-        .streak-prog {
-          height: 3px;
-          width: 100%;
-          background: rgba(13, 15, 61, 0.1);
-          border-radius: 999px;
-          overflow: hidden;
-        }
-        .streak-prog-fill {
-          height: 100%;
-          background: var(--cobalto);
-          border-radius: 999px;
-          transition: width 0.4s ease;
-        }
-
-        /* ── streak at-risk warning ── */
-        .streak-risk {
-          margin-top: 10px;
-          display: flex;
-          align-items: center;
-          gap: 9px;
-          width: 100%;
-          background: rgba(244, 200, 66, 0.12);
-          border: 1px solid rgba(200, 160, 0, 0.28);
-          border-radius: var(--r-md);
-          padding: 10px 14px;
-          cursor: pointer;
-          font: inherit;
-          text-align: left;
-          -webkit-tap-highlight-color: transparent;
-          transition: background 0.15s;
-        }
-        .streak-risk:hover { background: rgba(244, 200, 66, 0.2); }
-        .risk-dot {
-          width: 7px;
-          height: 7px;
-          border-radius: 50%;
-          background: #c8960a;
-          flex-shrink: 0;
-          animation: pulse-risk 2s ease-in-out infinite;
-        }
-        @keyframes pulse-risk {
-          0%, 100% { opacity: 1; transform: scale(1); }
-          50% { opacity: 0.45; transform: scale(0.8); }
-        }
-        .risk-text {
-          flex: 1;
-          font-family: var(--font-mono);
-          font-size: 10px;
-          letter-spacing: 0.12em;
-          text-transform: uppercase;
-          color: #7a6000;
-        }
-        .risk-arrow {
-          font-size: 11px;
-          color: #7a6000;
-          opacity: 0.65;
-          font-family: var(--font-mono);
-        }
-
         /* ── today recap card ── */
         .today-recap {
           margin-top: 18px;

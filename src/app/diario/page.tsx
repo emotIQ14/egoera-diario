@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import Screen from '@/components/Screen';
 import TabBar from '@/components/TabBar';
 import SafetyBar from '@/components/SafetyBar';
-import { loadEntries, saveEntry, makeId, streakDays } from '@/lib/storage';
+import { loadEntries, saveEntry, makeId } from '@/lib/storage';
 import type { DiaryEntry, Emotion, ContextTag } from '@/lib/storage';
 import { CONTEXTS, EMOTIONS } from '@/lib/types';
 import EmotionAvatar from '@/components/EmotionAvatar';
@@ -16,42 +16,6 @@ import { track } from '@/lib/track';
 const DEFAULT_MOOD = 7;
 const SEED_FEELING_KEY = 'egoera-seed-feeling';
 const DRAFT_KEY = 'egoera-diario-draft';
-const MILESTONES_KEY = 'egoera-milestones-seen';
-
-const MILESTONE_MSGS: Record<number, string> = {
-  1:   '✦ Primera anotación. Ya empezaste.',
-  7:   '✦ 7 entradas. Estás creando algo tuyo.',
-  10:  '✦ 10 entradas. El hábito ya está aquí.',
-  30:  '✦ 30 entradas. Un mes contigo mismo.',
-  50:  '✦ 50 entradas. Esto ya es tuyo.',
-  100: '✦ 100 entradas. Esto es un diario de verdad.',
-};
-
-function getMilestoneSeen(): Set<number> {
-  try {
-    const raw = window.localStorage.getItem(MILESTONES_KEY);
-    if (!raw) return new Set();
-    return new Set(JSON.parse(raw) as number[]);
-  } catch { return new Set(); }
-}
-
-function markMilestoneSeen(n: number): void {
-  try {
-    const seen = getMilestoneSeen();
-    seen.add(n);
-    window.localStorage.setItem(MILESTONES_KEY, JSON.stringify([...seen]));
-  } catch { /* silencioso */ }
-}
-
-function popMilestoneMsg(count: number): string | null {
-  const msg = MILESTONE_MSGS[count];
-  if (!msg) return null;
-  const seen = getMilestoneSeen();
-  if (seen.has(count)) return null;
-  markMilestoneSeen(count);
-  return msg;
-}
-
 // Custom types for Web Speech API (not fully typed in this TS/DOM lib version)
 interface SpeechRecognitionLike {
   lang: string;
@@ -333,24 +297,7 @@ export default function DiarioPage() {
       navigator.vibrate?.([40, 20, 20]);
       clearDraft();
       track('entry_saved');
-      const totalNow = loadEntries().length;
-      const milestone = popMilestoneMsg(totalNow);
-      if (milestone) {
-        toast.success(milestone);
-      } else {
-        // Mensaje contextual según racha y longitud del texto
-        const currentStreak = streakDays();
-        const wc = entry.text.trim() ? entry.text.trim().split(/\s+/).filter(Boolean).length : 0;
-        let msg = 'Entrada guardada · escucharte cuenta.';
-        if (currentStreak >= 7) {
-          msg = `Guardado · ${currentStreak} días seguidos. Sigue.`;
-        } else if (currentStreak >= 2) {
-          msg = `Guardado · Día ${currentStreak} de racha.`;
-        } else if (wc > 100) {
-          msg = `Guardado · ${wc} palabras. Bien dicho.`;
-        }
-        toast.success(msg);
-      }
+      toast.success('Entrada guardada · escucharte cuenta.');
       router.push('/');
     } catch (err) {
       console.error('saveEntry failed', err);

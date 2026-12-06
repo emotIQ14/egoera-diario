@@ -709,26 +709,15 @@ export default function PatronesPage() {
     );
   }
 
-  const showStreakPill = state.consecutiveDays >= 7;
-  const showVeteranBadge = state.totalEntries >= 30;
-
   return (
     <Screen background="cream">
       <header className="head">
         <p className="eyebrow">— 04 · Patrones —</p>
-        {showStreakPill ? (
-          <span className="streak-pill" aria-label={`${state.consecutiveDays} días seguidos`}>
-            +{state.consecutiveDays} días seguidos
-          </span>
-        ) : null}
         <h1 className="sec-big">
           {narrative.headline}
           <br />
           <em>{narrative.emphasis}</em>.
         </h1>
-        {showVeteranBadge ? (
-          <span className="veteran-badge">Veterano · 30 días en Egoera</span>
-        ) : null}
         {moodDelta ? (
           <span className={`delta-pill ${moodDelta.up ? 'delta-up' : 'delta-down'}`} aria-label={`Variación respecto a la semana anterior: ${moodDelta.up ? '+' : ''}${moodDelta.delta}`}>
             {moodDelta.up ? '↑' : '↓'} {moodDelta.up ? '+' : ''}{moodDelta.delta} vs semana pasada

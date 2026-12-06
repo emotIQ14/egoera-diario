@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { CUADERNOS } from '@/lib/cuadernos-data';
 import { progressPct, isStarted, isFinished } from '@/lib/cuadernos-storage';
-import { computeAchievements, AchievementsSummary } from '@/lib/achievements';
 import { EXERCISES_CATALOG } from '@/lib/exercises-catalog';
 import Screen from '@/components/Screen';
 import TabBar from '@/components/TabBar';
@@ -113,11 +112,9 @@ const ACCENT_LABELS: Record<string, string> = {
 
 export default function CuadernosHub() {
   const [hydrated, setHydrated] = useState(false);
-  const [ach, setAch] = useState<AchievementsSummary | null>(null);
 
   useEffect(() => {
     setHydrated(true);
-    setAch(computeAchievements());
   }, []);
 
   return (
@@ -258,55 +255,6 @@ export default function CuadernosHub() {
               );
             })}
           </ul>
-
-          {/* ─── SECCIÓN LOGROS · GAMIFICACIÓN ─────────────────────── */}
-          {hydrated && ach && (
-            <section className="hub-ach" aria-labelledby="ach-h">
-              <header className="hub-ach-head">
-                <div>
-                  <span className="hub-ach-eyebrow">— LOGROS COLECCIONABLES —</span>
-                  <h2 id="ach-h" className="hub-ach-h">
-                    <em>{ach.unlocked}</em> de {ach.total} sellos conseguidos.
-                  </h2>
-                </div>
-                <div className="hub-ach-xp" aria-label="Puntos">
-                  <span className="hub-ach-xp-num">{ach.xp}</span>
-                  <span className="hub-ach-xp-lbl">xp</span>
-                </div>
-              </header>
-              <div className="hub-ach-bar" aria-hidden>
-                <div className="hub-ach-bar-fill" style={{ width: `${ach.pct}%` }} />
-              </div>
-              <ul className="hub-ach-grid">
-                {ach.achievements.map((a) => (
-                  <li
-                    key={a.id}
-                    className={`hub-ach-card ${a.unlocked ? 'is-unlocked' : 'is-locked'} hub-ach-${a.color}`}
-                    title={a.unlocked ? `Conseguido: ${a.label}` : `Pendiente: ${a.desc}`}
-                  >
-                    <span className="hub-ach-icon" aria-hidden>
-                      {a.icon}
-                    </span>
-                    <div className="hub-ach-body">
-                      <strong>{a.label}</strong>
-                      <small>{a.desc}</small>
-                      {a.progress && !a.unlocked && (
-                        <div className="hub-ach-progress" aria-hidden>
-                          <div
-                            className="hub-ach-progress-fill"
-                            style={{ width: `${(a.progress.current / a.progress.total) * 100}%` }}
-                          />
-                          <span>
-                            {a.progress.current}/{a.progress.total}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
 
           {/* ─── SECCIÓN EJERCICIOS SUELTOS ────────────────────────── */}
           <section className="hub-ex" aria-labelledby="ex-h">

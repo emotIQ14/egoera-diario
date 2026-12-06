@@ -10,10 +10,7 @@ import {
   ACTIVITY_KINDS,
   type Activity,
   type ActivityKind,
-  loadCompletions,
   markActivityDone,
-  completionsThisWeek,
-  totalMinutesThisWeek,
   isCompletedToday,
   timesCompleted,
 } from '@/lib/activities';
@@ -24,19 +21,10 @@ export default function ActividadesPage() {
   const toast = useToast();
   const [filter, setFilter] = useState<Filter>('all');
   const [openId, setOpenId] = useState<string | null>(null);
-  const [tick, setTick] = useState(0); // forzar re-render tras marcar completada
+  const [, setTick] = useState(0); // forzar re-render tras marcar completada
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => { setHydrated(true); }, []);
-
-  const stats = useMemo(() => {
-    if (!hydrated) return { weekCount: 0, weekMinutes: 0, totalDone: 0 };
-    return {
-      weekCount: completionsThisWeek().length,
-      weekMinutes: totalMinutesThisWeek(),
-      totalDone: loadCompletions().length,
-    };
-  }, [hydrated, tick]);
 
   const visible = useMemo<Activity[]>(() => {
     if (filter === 'all') return ACTIVITIES;
@@ -66,21 +54,6 @@ export default function ActividadesPage() {
             quince también. No es deber, es vuelta a ti.
           </p>
         </header>
-
-        <section className="stats" aria-label="Resumen semanal">
-          <div className="stat">
-            <span className="stat-n">{stats.weekCount}</span>
-            <span className="stat-lbl">esta semana</span>
-          </div>
-          <div className="stat">
-            <span className="stat-n">{stats.weekMinutes}</span>
-            <span className="stat-lbl">min trabajados</span>
-          </div>
-          <div className="stat">
-            <span className="stat-n">{stats.totalDone}</span>
-            <span className="stat-lbl">total</span>
-          </div>
-        </section>
 
         <nav className="filter" aria-label="Filtro por tipo">
           <button
@@ -190,39 +163,6 @@ export default function ActividadesPage() {
           color: var(--ink);
           opacity: 0.78;
           margin: 0 0 26px;
-        }
-        .stats {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 10px;
-          margin-bottom: 22px;
-        }
-        .stat {
-          background: var(--crema-soft);
-          border: 1px solid rgba(13, 15, 61, 0.08);
-          border-radius: var(--r-md);
-          padding: 14px 12px 12px;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 4px;
-        }
-        .stat-n {
-          font-family: var(--font-display);
-          font-style: italic;
-          font-weight: 600;
-          font-size: 28px;
-          line-height: 1;
-          color: var(--cobalto);
-        }
-        .stat-lbl {
-          font-family: var(--font-mono);
-          font-size: 9.5px;
-          letter-spacing: 0.18em;
-          text-transform: uppercase;
-          color: var(--ink);
-          opacity: 0.6;
-          text-align: center;
         }
         .filter {
           display: flex;
