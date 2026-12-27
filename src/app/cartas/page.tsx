@@ -39,6 +39,30 @@ function isoFromInput(value: string): string {
   return d.toISOString();
 }
 
+/** Copia en texto. En el móvil abre la hoja de compartir (Archivos, Notas…); si no se puede, la descarga. */
+async function guardarCopia(l: Letter): Promise<'compartida' | 'cancelada' | 'descargada'> {
+  const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+  const texto = `Carta del ${fecha(l.createdAt)}, para abrir el ${fecha(l.deliverAt)}\n\n${l.body}\n`;
+  const archivo = new File([texto], `carta-${l.deliverAt.slice(0, 10)}.txt`, { type: 'text/plain' });
+  if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [archivo] })) {
+    try {
+      await navigator.share({ files: [archivo] });
+      return 'compartida';
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return 'cancelada';
+    }
+  }
+  const url = URL.createObjectURL(archivo);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = archivo.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  return 'descargada';
+}
+
 export default function CartasPage() {
   const toast = useToast();
   const [hydrated, setHydrated] = useState(false);
@@ -82,7 +106,8 @@ export default function CartasPage() {
       delivered: false,
     };
     saveLetter(letter);
-    toast.info(`Programada · te llega ${formatDeliveryDate(deliverAt)}`);
+    const cuando = formatDeliveryDate(deliverAt);
+    toast.info(`Guardada aquí · se abre ${/^\d/.test(cuando) ? 'el ' : ''}${cuando}`);
     setBody('');
     setTick(n => n + 1);
     setTab('scheduled');
@@ -90,6 +115,10 @@ export default function CartasPage() {
 
   function onOpenInbox(l: Letter) {
     setOpenedLetter(l);
+  }
+
+  async function onCopia(l: Letter) {
+    if (await guardarCopia(l) === 'descargada') toast.info('Copia descargada');
   }
 
   function onDelete(id: string) {
@@ -111,7 +140,8 @@ export default function CartasPage() {
           </h1>
           <p className="lede">
             Una carta para tu yo de mañana, de seis meses, de cinco años.
-            La guardas hoy y te llega cuando llegue la fecha. Nadie más la lee.
+            Se guarda solo en este navegador, así que nadie más la lee. Vuelve aquí ese día para abrirla.
+            Si borras los datos o pasas mucho tiempo sin entrar, puede perderse: guarda también una copia.
           </p>
         </header>
 
@@ -152,7 +182,7 @@ export default function CartasPage() {
             </label>
 
             <label className="block">
-              <span className="lbl">¿Cuándo te llega?</span>
+              <span className="lbl">¿Cuándo quieres abrirla?</span>
               <div className="presets">
                 {PRESETS.map(p => (
                   <button
@@ -218,8 +248,8 @@ export default function CartasPage() {
           <section className="list" aria-label="Cartas programadas">
             {scheduled.length === 0 ? (
               <Empty
-                title="Sin cartas en camino."
-                body="Escribe una y te llegará el día que decidas."
+                title="Sin cartas guardadas."
+                body="Escribe una y podrás abrirla aquí el día que decidas."
                 onClick={() => setTab('write')}
                 ctaLabel="Escribir la primera"
               />
@@ -234,9 +264,14 @@ export default function CartasPage() {
                   </span>
                   <h3 className="env-title">{formatDeliveryDate(l.deliverAt)}</h3>
                   <p className="env-preview">{l.body.slice(0, 80)}{l.body.length > 80 ? '…' : ''}</p>
-                  <button type="button" className="env-del" onClick={() => onDelete(l.id)} aria-label="Borrar">
-                    Borrar
-                  </button>
+                  <div className="env-acts">
+                    <button type="button" className="env-copy" onClick={() => onCopia(l)}>
+                      Guardar una copia
+                    </button>
+                    <button type="button" className="env-del" onClick={() => onDelete(l.id)} aria-label="Borrar">
+                      Borrar
+                    </button>
+                  </div>
                 </div>
               </article>
             ))}
@@ -275,7 +310,7 @@ export default function CartasPage() {
       <TabBar />
 
       {openedLetter && (
-        <ReaderModal letter={openedLetter} onClose={() => setOpenedLetter(null)} />
+        <ReaderModal letter={openedLetter} onClose={() => setOpenedLetter(null)} onCopia={() => onCopia(openedLetter)} />
       )}
 
       <style jsx>{`
@@ -574,6 +609,21 @@ export default function CartasPage() {
           align-self: flex-start;
         }
         .env-del:hover { opacity: 0.85; color: var(--accent); }
+        .env-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+        .env-acts .env-del { align-self: center; min-height: 44px; margin: 0; padding: 8px 0 0; }
+        .env-copy {
+          background: transparent;
+          border: none;
+          min-height: 44px;
+          padding: 8px 0 0;
+          color: var(--cobalto);
+          font-family: var(--font-body);
+          font-size: 14px;
+          font-weight: 600;
+          text-decoration: underline;
+          text-underline-offset: 3px;
+          cursor: pointer;
+        }
       `}</style>
     </>
   );
@@ -597,7 +647,7 @@ function Empty({ title, body, ctaLabel, onClick }:
   );
 }
 
-function ReaderModal({ letter, onClose }: { letter: Letter; onClose: () => void }) {
+function ReaderModal({ letter, onClose, onCopia }: { letter: Letter; onClose: () => void; onCopia: () => void }) {
   const stampIcon = STAMPS.find(s => s.id === letter.stamp)?.icon ?? '✦';
   const createdDate = new Date(letter.createdAt);
   const createdLabel = createdDate.toLocaleDateString('es-ES', {
@@ -620,8 +670,22 @@ function ReaderModal({ letter, onClose }: { letter: Letter; onClose: () => void 
           ))}
         </div>
         <p className="rf">— tu yo de {createdLabel}</p>
+        <button type="button" className="rc" onClick={onCopia}>Guardar una copia</button>
       </div>
       <style jsx>{`
+        .rc {
+          background: transparent;
+          border: none;
+          min-height: 44px;
+          padding: 8px 0 0;
+          color: var(--cobalto);
+          font-family: var(--font-body);
+          font-size: 14px;
+          font-weight: 600;
+          text-decoration: underline;
+          text-underline-offset: 3px;
+          cursor: pointer;
+        }
         .reader-bg {
           position: fixed; inset: 0;
           background: rgba(13,15,61,0.6);
